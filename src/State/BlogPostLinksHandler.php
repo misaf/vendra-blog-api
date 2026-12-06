@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Misaf\VendraBlogApi\State;
+
+use ApiPlatform\Laravel\Eloquent\State\LinksHandlerInterface;
+use ApiPlatform\Metadata\CollectionOperationInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
+use Misaf\VendraBlog\Models\BlogPost;
+
+/**
+ * @implements LinksHandlerInterface<BlogPost>
+ */
+final class BlogPostLinksHandler implements LinksHandlerInterface
+{
+    /**
+     * @param  Builder<BlogPost>  $builder
+     * @return Builder<BlogPost>
+     */
+    public function handleLinks(Builder $builder, array $uriVariables, array $context): Builder
+    {
+        $builder
+            // The mapper only needs the category's id and name.
+            ->with(['blogPostCategory:id,name', 'multimedia'])
+            ->whereHas('blogPostCategory', fn (Builder $query): Builder => $query->active())
+            ->active();
+
+        if (! (Arr::get($context, 'operation', null)) instanceof CollectionOperationInterface) {
+            $mcpData = Arr::get($context, 'mcp_data', []);
+            $builder->whereKey(Arr::get($uriVariables, 'id', is_array($mcpData) ? (Arr::get($mcpData, 'id', null)) : null));
+        }
+
+        return $builder;
+    }
+}
